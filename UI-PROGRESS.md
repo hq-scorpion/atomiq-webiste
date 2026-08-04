@@ -180,28 +180,36 @@ anything visual.
 | 4 | Delete dead files | See §2. |
 | 5 | Feature rows are still the wordiest part | Three rows × (paragraph + 3 ticks). Left deliberately — they're balanced by real screenshots — but flagged by the user once as text-heavy. |
 | 6 | No `og:image`, no canonical URL / domain | OG/Twitter *tags* now exist, but there is still no image and no `metadataBase`, so shares render text-only. Needs a domain + a 1200×630 `public/assets/img/og.png` (the static site's `<head>` comment asks for the same). |
-| 7 | Wire up real downloads | **Done on the site side, blocked on publishing.** All six installers for v1.0.0 are wired to GitHub Release asset URLs via `lib/downloads.ts` (the single source of truth for version + hosting + SHA-256). **The buttons 404 until the release is actually published** — see §10. |
-| 9 | **No `latest.json`, so auto-update is dead** | `src-tauri/tauri.conf.json` points the updater at `<repo>/releases/latest/download/latest.json`. That file does not exist, so the in-app update check fails silently. The page promises auto-updates in three places. |
-| 10 | No macOS Intel build | Only `aarch64` exists (verified: Mach-O `cputype 0x0100000c`, not universal). The Intel row and the "Apple Silicon and Intel" requirements copy were removed rather than left lying. |
+| 7 | ~~Wire up real downloads~~ | **Done and live.** All six installers wired via `lib/downloads.ts`. Verified end-to-end against GitHub: all six URLs return 200, published sizes match the manifest exactly, and the published `.exe` hashes byte-identical to the local copy — so the SHA-256 sums shown to users are correct. |
+| 9 | **Updater points at the WRONG REPO** | `src-tauri/tauri.conf.json` still has endpoint `github.com/rohith-baggam/atomic-frontend/releases/latest/download/latest.json`, but releases now live on **`atomiq-studio-backend`**. Auto-update cannot work until that endpoint is repointed *and* a `latest.json` is published there. The site promises auto-updates in three places. |
+| 10 | No macOS Intel build | Only `aarch64` exists (verified: Mach-O `cputype 0x0100000c`, not universal). Shown as a disabled "Coming soon" row rather than a broken link. |
 | 8 | Comparison + old FAQ content | The vs-DataGrip/TablePlus/DBeaver comparison table was removed (it did not exist on the static site). Re-add in site.css styling if wanted. |
 
 ---
 
 ## 9. Releasing (what makes the download buttons work)
 
-The site links to GitHub Release assets on the **app** repo,
-`rohith-baggam/atomic-frontend` — the same repo the in-app updater points at.
-Binaries are deliberately not in `public/`; `/installers` is gitignored.
+All GitHub links point at **`rohith-baggam/atomiq-studio-backend`** and nowhere
+else. Binaries are never in `public/`; `/installers`, `/installers.zip` and the
+artifact extensions are gitignored (a 528 MB `installers.zip` did once get
+committed — GitHub hard-rejects any file over 100 MB).
 
-Local staging copy: `installers/{windows,mac,linux}` (~557 MiB), verified
-against `lib/downloads.ts` — every filename, byte size and SHA-256 matches, and
-all six `.sig` files carry minisign key ID `946C9D85AE5B88DC`, which is the
-pubkey baked into `tauri.conf.json`. So the updater will accept them.
+**Buttons use the `/releases/latest/download/` URL, not the pinned tag.** Asset
+names no longer carry a version (`AtomIQ_aarch64.dmg`, not
+`AtomIQ_1.0.0_aarch64.dmg`), so `latest` always resolves to the newest release
+and `lib/downloads.ts` needs no edit on a patch release. `pinnedUrl` is built
+for each artifact but used nowhere — it is there for future changelog/archive
+pages that must name a specific version.
 
-To publish v1.0.0, create tag `v1.0.0` on that repo and upload **all nine**
-files — the six installers, plus `AtomIQ.app.tar.gz` + its `.sig` and a
-`latest.json`, which exist only for the updater and are never linked from the
-site. Until that release exists, every Download button 404s.
+Never `fetch()`/XHR these URLs: they 302 to `objects.githubusercontent.com`,
+which sends no permissive CORS header. Plain `<a href download>` only.
+
+`AtomIQ.app.tar.gz` and the six `.sig` files are Tauri auto-updater artifacts.
+They live in the release but must never be rendered as download options.
+
+On a new release, update `sizeBytes` and `sha256` in `lib/downloads.ts` — the
+page publishes those sums as the way users verify a download, so a stale value
+is worse than none.
 
 `AtomIQ.app.tar.gz` must never be offered as a user download — it is the
 updater payload, not something a person can install.
