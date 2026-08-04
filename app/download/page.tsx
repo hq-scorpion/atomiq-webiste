@@ -5,8 +5,9 @@ import Navbar from "@/components/layout/navbar";
 import {
   APP_VERSION,
   DOWNLOADS,
-  RELEASE_URL,
-  assetUrl,
+  RELEASE_PAGE,
+  UNSUPPORTED,
+  assetName,
   formatBytes,
   type Artifact,
   type Os,
@@ -23,31 +24,50 @@ function detectOs(): Os | null {
 }
 
 function DownloadRow({ artifact }: { artifact: Artifact }) {
-  const { title, badges, description, file, bytes } = artifact;
+  const { title, description, recommended, autoUpdates, sizeBytes, url } =
+    artifact;
   return (
     <div className="dl-row">
       <div className="dl-row__info">
         <h3>
           {title}
-          {badges?.map((b) => (
-            <span
-              key={b}
-              className={`badge ${b === "Recommended" ? "badge--rec" : b === "Auto-updates" ? "badge--ok" : ""}`}
-            >
-              {b}
-            </span>
-          ))}
+          {recommended && <span className="badge badge--rec">Recommended</span>}
+          {autoUpdates && <span className="badge badge--ok">Auto-updates</span>}
         </h3>
         <p>{description}</p>
         <p className="file">
-          {file} · {formatBytes(bytes)}
+          {assetName(artifact)} · {formatBytes(sizeBytes)}
         </p>
       </div>
+      {/* Plain link on purpose — these 302 to objects.githubusercontent.com,
+          which sends no permissive CORS header, so fetch()/XHR would fail. */}
       <a
-        className={`btn ${badges?.includes("Recommended") ? "btn--primary" : "btn--secondary"}`}
-        href={assetUrl(file)}
+        className={`btn ${recommended ? "btn--primary" : "btn--secondary"}`}
+        href={url}
+        download
       >
         Download
+      </a>
+    </div>
+  );
+}
+
+/** A build that does not exist yet — stated plainly rather than left as a broken link. */
+function UnavailableRow({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="dl-row">
+      <div className="dl-row__info">
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </div>
+      <a className="btn btn--secondary" aria-disabled="true" tabIndex={-1}>
+        Coming soon
       </a>
     </div>
   );
@@ -65,8 +85,8 @@ function Checksums({ os }: { os: Os }) {
           on Windows run <code>certutil -hashfile &lt;file&gt; SHA256</code>.
         </p>
         {DOWNLOADS[os].map((a) => (
-          <p className="file" key={a.file} style={{ marginTop: 10 }}>
-            {a.file}
+          <p className="file" key={a.id} style={{ marginTop: 10 }}>
+            {assetName(a)}
             <br />
             {a.sha256}
           </p>
@@ -106,7 +126,7 @@ export default function DownloadPage() {
               <a
                 className="mono"
                 style={{ fontSize: 13 }}
-                href={RELEASE_URL}
+                href={RELEASE_PAGE}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -175,14 +195,17 @@ export default function DownloadPage() {
                   macOS 11 Big Sur or later, on Apple Silicon. Not sure which
                   chip you have? Click the Apple menu ▸ About This Mac — if it
                   says <b>Apple M1/M2/M3/M4</b>, this is the build for you.
-                  There is no Intel build yet.
                 </p>
               </div>
 
               <div className="dl-list">
                 {DOWNLOADS.mac.map((a) => (
-                  <DownloadRow key={a.file} artifact={a} />
+                  <DownloadRow key={a.id} artifact={a} />
                 ))}
+                <UnavailableRow
+                  title="Intel"
+                  description={UNSUPPORTED.macIntel}
+                />
               </div>
 
               <h2 style={{ marginTop: 48, fontSize: 22 }}>
@@ -240,12 +263,12 @@ export default function DownloadPage() {
             <div className="wrap">
               <div className="section__head">
                 <h2>AtomIQ for Windows</h2>
-                <p>Windows 10 or 11, 64-bit.</p>
+                <p>Windows 10 or 11, 64-bit. {UNSUPPORTED.windowsArm}</p>
               </div>
 
               <div className="dl-list">
                 {DOWNLOADS.windows.map((a) => (
-                  <DownloadRow key={a.file} artifact={a} />
+                  <DownloadRow key={a.id} artifact={a} />
                 ))}
               </div>
 
@@ -297,13 +320,13 @@ export default function DownloadPage() {
                 <p>
                   64-bit x86. Needs <code>libwebkit2gtk-4.1</code> and GTK 3,
                   which ship with current Ubuntu, Debian, Fedora and their
-                  derivatives.
+                  derivatives. {UNSUPPORTED.linuxArm}
                 </p>
               </div>
 
               <div className="dl-list">
                 {DOWNLOADS.linux.map((a) => (
-                  <DownloadRow key={a.file} artifact={a} />
+                  <DownloadRow key={a.id} artifact={a} />
                 ))}
               </div>
 
@@ -316,21 +339,21 @@ export default function DownloadPage() {
                   <b>Debian / Ubuntu</b> — install the package, then launch
                   AtomIQ from your application menu:
                   <pre className="code">
-                    {`sudo dpkg -i AtomIQ_${APP_VERSION}_amd64.deb
+                    {`sudo dpkg -i AtomIQ_amd64.deb
 sudo apt-get install -f      # only if dependencies are missing`}
                   </pre>
                 </li>
                 <li>
                   <b>AppImage</b> — make it executable and run it:
                   <pre className="code">
-                    {`chmod +x AtomIQ_${APP_VERSION}_amd64.AppImage
-./AtomIQ_${APP_VERSION}_amd64.AppImage`}
+                    {`chmod +x AtomIQ_amd64.AppImage
+./AtomIQ_amd64.AppImage`}
                   </pre>
                 </li>
                 <li>
                   <b>Fedora / RHEL</b> —
                   <pre className="code">
-                    {`sudo dnf install ./AtomIQ-${APP_VERSION}-1.x86_64.rpm`}
+                    {`sudo dnf install ./AtomIQ_x86_64.rpm`}
                   </pre>
                 </li>
               </ol>
