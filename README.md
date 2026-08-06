@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AtomIQ website
 
-## Getting Started
+Marketing and download site for [AtomIQ](https://github.com/rohith-baggam/atomiq-studio-backend) —
+a native desktop SQL workbench for PostgreSQL, MySQL, SQL Server and Oracle.
 
-First, run the development server:
+Next.js 16 (App Router, React 19, Turbopack) + TypeScript.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+<http://localhost:3000>. Two routes: `/` and `/download`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm build   # production build
+pnpm lint    # see the note below
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Read this before changing any UI
 
-## Learn More
+**[`UI-PROGRESS.md`](UI-PROGRESS.md) is the real documentation.** It records the
+design decisions, the patterns that were rejected and why, and the mistakes that
+have already been made twice. Skimming it takes five minutes and will save more.
 
-To learn more about Next.js, take a look at the following resources:
+The two things that trip people up most:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **`public/assets/css/site.css` owns the design — Tailwind does not.** Tailwind
+   and shadcn/ui are installed but vestigial. Build with the existing class names
+   (`.wrap`, `.section__head`, `.feature`, `.specs`, `.reqs`, `.btn`). Before
+   writing a new class, grep `site.css` for one that already does it — a
+   hand-rolled heading is what got `/download` rejected for looking "cheap".
+2. **Dark is the SSR default and `data-theme` lives on `<html>`.** Anything
+   reading the theme must start at `"dark"` and correct in `useEffect`, or React
+   throws a hydration mismatch. See `components/website/use-site-theme.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Download data
 
-## Deploy on Vercel
+`/download` is a server component that reads the current release from the GitHub
+API, so file sizes, checksums, filenames and the version can never drift from
+what is actually published. Editorial copy lives in `lib/downloads.ts`; **sizes
+and checksums are never hand-written.**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Adding a new installer means adding one entry to `META` in `lib/downloads.ts`,
+keyed by its published asset filename. Assets with no `META` entry (the `.sig`
+files, the updater tarball) are filtered out automatically.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Full detail in [`UI-PROGRESS.md` §10](UI-PROGRESS.md).
+
+## Known state
+
+- `pnpm lint` exits non-zero on one pre-existing error in
+  `components/website/use-site-theme.ts`. It is deliberate — see point 2 above —
+  and predates the current work.
+- The footer links `/terms`, `/privacy`, `/license` and `/security`. None of
+  those routes exist yet.
+- No `og:image` or `metadataBase`, so social shares render text-only. Both need a
+  domain first.

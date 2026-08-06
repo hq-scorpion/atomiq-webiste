@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { APP_VERSION } from "@/lib/downloads";
+import { APP_VERSION, RELEASES_URL, SOURCE_URL } from "@/lib/downloads";
+
+type FooterLink = { label: string; href: string; external?: boolean };
+type FooterColumn = { heading: string; links: FooterLink[] };
 
 const ENGINES = [
   { src: "/assets/img/postgres.png", alt: "PostgreSQL" },
@@ -8,7 +11,7 @@ const ENGINES = [
   { src: "/assets/img/oracle.png", alt: "Oracle" },
 ];
 
-const COLUMNS = [
+const COLUMNS: FooterColumn[] = [
   {
     heading: "Product",
     links: [
@@ -30,12 +33,10 @@ const COLUMNS = [
     ],
   },
   {
-    heading: "Legal",
+    heading: "GitHub",
     links: [
-      { label: "Terms of Service", href: "/terms" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "License", href: "/license" },
-      { label: "Security", href: "/security" },
+      { label: "Source code", href: SOURCE_URL, external: true },
+      { label: "All releases", href: RELEASES_URL, external: true },
     ],
   },
 ];
@@ -73,11 +74,6 @@ export default function Footer() {
               won&apos;t let you drop a table in production.
             </p>
 
-            <span className="pill">
-              <span className="dot" />
-              Local-first · no telemetry
-            </span>
-
             <div className="footer__engines">
               {ENGINES.map((engine) => (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -93,11 +89,24 @@ export default function Footer() {
               aria-label={column.heading}
             >
               <span className="footer__heading">{column.heading}</span>
-              {column.links.map((link) => (
-                <Link key={link.href} href={link.href}>
-                  {link.label}
-                </Link>
-              ))}
+              {column.links.map((link) =>
+                // next/link is for in-app routes; GitHub is a plain anchor so it
+                // is not prefetched and can carry target/rel.
+                link.external ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link key={link.href} href={link.href}>
+                    {link.label}
+                  </Link>
+                ),
+              )}
             </nav>
           ))}
         </div>

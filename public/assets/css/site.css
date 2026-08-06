@@ -1316,27 +1316,37 @@ pre,
   max-width: 270px;
 }
 
-/* The four engine marks, desaturated until you look at them. */
+/* The four engine marks: full colour at rest, and each one grows under the
+   cursor. They used to be greyed to 45% and only lit up when you hovered the
+   whole group — which hid the one bit of colour on the page behind an
+   interaction most people never performed. */
 .footer__engines {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-top: 2px;
-  filter: grayscale(1);
-  opacity: 0.45;
-  transition:
-    filter 0.3s ease,
-    opacity 0.3s ease;
-}
-.footer__engines:hover {
-  filter: grayscale(0);
-  opacity: 1;
+  /* Sits well below the tagline — this is the footer's only colour, so it gets
+     air rather than being tucked under the paragraph. Adds to the brand
+     column's own 16px flex gap. */
+  margin-top: 30px;
+  gap: 30px;
 }
 .footer__engines img {
-  height: 19px;
+  height: 38px;
   width: auto;
-  max-width: 64px;
+  /* The marks have very different aspect ratios — Oracle and MySQL are wide
+     wordmarks, Postgres is nearly square — so cap the width rather than
+     forcing a box. */
+  max-width: 130px;
   object-fit: contain;
+  /* Doubling overruns the gap, so the hovered mark is lifted above its
+     neighbours instead of colliding with them. */
+  position: relative;
+  z-index: 0;
+  transform-origin: center;
+  transition: transform 0.28s ease;
+}
+.footer__engines img:hover {
+  transform: scale(2);
+  z-index: 1;
 }
 
 .footer__col {
@@ -1519,18 +1529,39 @@ pre,
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+  /* The growth slightly overruns the 8px gap, so the hovered tab is lifted
+     above its neighbours rather than growing underneath them. */
+  position: relative;
+  z-index: 0;
+  transform-origin: center;
   transition:
     background-color 0.18s ease,
     color 0.18s ease,
-    border-color 0.18s ease;
+    border-color 0.18s ease,
+    transform 0.22s ease;
 }
+/* Hover inverts the tab against the page: dark pill with light text in light
+   mode, light pill with dark text in dark mode. That is exactly what the
+   --color-primary / --color-primary-fg pair already means, so it flips with the
+   theme for free instead of needing a [data-theme] override. */
 .os-tab:hover {
-  color: var(--color-fg);
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-primary-fg);
+  transform: scale(1.12);
+  z-index: 2;
 }
 .os-tab[aria-selected="true"] {
   background: var(--color-elevated);
   border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
   color: var(--color-fg);
+}
+/* Selected still inverts on hover — otherwise the tab you are already on is the
+   one control that stops responding. */
+.os-tab[aria-selected="true"]:hover {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-primary-fg);
 }
 .os-tab svg {
   width: 16px;
@@ -1542,6 +1573,12 @@ pre,
   color: var(--color-accent);
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+/* Accent-on-inverted has almost no contrast, so the badge rides the tab's own
+   text colour once the pill flips. */
+.os-tab:hover .you {
+  color: inherit;
+  opacity: 0.65;
 }
 
 .os-panel[hidden] {
@@ -2245,5 +2282,374 @@ details.qa p {
   .rm__item {
     padding-left: 38px;
     padding-bottom: 28px;
+  }
+}
+
+/* ============================================================================
+   Download page — rebuild
+   Commands instead of prose, and the first-launch dialog drawn rather than
+   described. Every grid child below carries min-width:0 and every single-column
+   media query uses minmax(0, 1fr) — bare 1fr is what overflowed mobile before.
+   ========================================================================= */
+
+/* --- Hero: one button for the detected OS --------------------------------- */
+.dl-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+.dl-primary__meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-subtle);
+}
+.dl-allfiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 26px;
+  margin-top: 18px;
+  font-size: 13px;
+}
+
+/* --- Install methods ------------------------------------------------------ */
+.dl-methods {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+.dl-method {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+/* The recommended route gets the accent edge rather than a bigger box. */
+.dl-method--primary {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-surface-2);
+}
+.dl-method__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.dl-method__head h3 {
+  font-size: 17px;
+}
+.dl-method > p {
+  font-size: 14.5px;
+  color: var(--color-muted);
+  margin-bottom: 16px;
+  max-width: 66ch;
+}
+.dl-method .btn {
+  margin-top: 2px;
+}
+
+.dl-text {
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.dl-aside {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--color-subtle);
+  max-width: 68ch;
+}
+.dl-aside code {
+  font-size: 12px;
+}
+
+/* --- Copyable command block ----------------------------------------------- */
+.cmd {
+  margin-top: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+.cmd__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-elevated);
+}
+.cmd__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-subtle);
+}
+.cmd__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+.cmd__copy svg {
+  width: 13px;
+  height: 13px;
+}
+.cmd__copy:hover {
+  color: var(--color-fg);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.cmd__copy[data-copied] {
+  color: var(--color-success);
+  border-color: color-mix(in srgb, var(--color-success) 45%, transparent);
+}
+.cmd__body {
+  display: block;
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--color-fg);
+}
+.cmd__line {
+  display: block;
+  white-space: pre;
+}
+.cmd__line[data-comment] {
+  color: var(--color-subtle);
+}
+.cmd__affirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  color: var(--color-success);
+  font-size: 13px;
+}
+.cmd__affirm svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* --- First-launch dialog mock ---------------------------------------------
+   Deliberately looks like the real thing: the destructive button sits in the
+   highlighted default position exactly as macOS ships it, with a flag saying
+   what it does. Users press that button; a paragraph telling them not to has
+   already been shown to lose. */
+.dlg {
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 26px 22px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-modal);
+  text-align: center;
+  box-shadow: 0 22px 60px -28px rgba(0, 0, 0, 0.85);
+}
+.dlg__icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  color: var(--color-warning);
+}
+.dlg__icon svg {
+  width: 100%;
+  height: 100%;
+}
+.dlg__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.dlg__body {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.dlg__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+/* Button and caption are a stack so the caption stays inside the dialog's
+   padding. An earlier version positioned it absolutely and it collided with the
+   panel border. */
+.dlg__action {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.dlg__btn {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-elevated);
+  color: var(--color-fg);
+  font-size: 13.5px;
+  text-align: center;
+}
+/* Both dialogs now draw their destructive choice as a plain neutral button, the
+   way the Windows mock always did. A filled red button read as an alert box
+   rather than an OS dialog, and pulled the eye to the one thing nobody should
+   click. The warning is carried by the caption underneath instead. */
+.dlg__btn--go {
+  border-color: color-mix(in srgb, var(--color-success) 55%, transparent);
+}
+/* Sentence case, not uppercase. These are two short sentences of advice, and
+   set in caps they read as system chrome — the one thing they must not look
+   like, since the whole point is that they are the site talking, not the OS. */
+.dlg__flag {
+  display: block;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+.dlg__flag--go {
+  color: var(--color-success);
+}
+.dlg__flag--danger {
+  color: var(--color-danger);
+}
+.dlg--win {
+  text-align: left;
+  max-width: 420px;
+}
+.dlg__title--win {
+  font-size: 17px;
+}
+.dlg--win .dlg__body {
+  margin-top: 10px;
+}
+
+/* Holds the dialog in the right-hand column of the .feature grid. */
+.dl-launch {
+  margin-top: 4px;
+  align-items: start;
+}
+.dl-launch__visual {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--nav-h) + 28px);
+}
+.dl-launch .steps {
+  max-width: 60ch;
+}
+
+/* Sub-headings inside the download page. `.section__head` gives them the same
+   type scale as every other heading on the site; this only adds the rhythm
+   between stacked blocks. */
+.dl-sub {
+  margin-top: 72px;
+  margin-bottom: 28px;
+}
+.dl-note {
+  max-width: 68ch;
+}
+
+/* --- Comparison matrix ----------------------------------------------------- */
+.dl-matrix th[scope="row"] {
+  white-space: normal;
+}
+.dl-matrix__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.dl-matrix__file {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--color-subtle);
+}
+.dl-matrix td .btn {
+  white-space: nowrap;
+}
+.dl-matrix__soon th,
+.dl-matrix__soon td {
+  color: var(--color-subtle);
+}
+.dl-matrix__soon .btn {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* --- Checksums ------------------------------------------------------------- */
+.sums {
+  margin-top: 18px;
+  display: grid;
+  gap: 10px;
+}
+.sums__row {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.sums__row dt {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-fg);
+}
+.sums__row dd {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-subtle);
+  word-break: break-all;
+}
+
+/* The dialog can't stick once it stacks under the steps. */
+@media (max-width: 900px) {
+  .dl-launch__visual {
+    position: static;
+    margin-top: 8px;
+  }
+  .dl-sub {
+    margin-top: 56px;
+  }
+}
+
+@media (max-width: 620px) {
+  .dl-method {
+    padding: 18px 16px;
+  }
+  .dlg__actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }
